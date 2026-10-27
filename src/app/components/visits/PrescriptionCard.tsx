@@ -54,36 +54,37 @@ function ComboInput({
   );
 
   return (
-    <div style={{ position: 'relative' }}>
-      <input
-        value={inputValue}
-        readOnly={readOnly}
-        onChange={e => { setInputValue(e.target.value); onChange(e.target.value); setOpen(true); }}
-        onFocus={() => !readOnly && setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
-        placeholder={placeholder}
-        style={{
-          width: '100%', padding: '0 22px 0 8px', height: 34,
-          background: P.bgSunken, border: `1px solid ${P.border}`,
-          borderRadius: 6, fontSize: 12, color: P.textPrimary,
-          fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box',
-        }}
-      />
-      {!readOnly && (
-        <span style={{
-          position: 'absolute', right: 6, top: '50%',
-          transform: 'translateY(-50%)', pointerEvents: 'none',
-          color: P.textMuted, fontSize: 10,
-        }}>
-          ▾
-        </span>
-      )}
+    <div>
+      <div style={{ position: 'relative' }}>
+        <input
+          value={inputValue}
+          readOnly={readOnly}
+          onChange={e => { setInputValue(e.target.value); onChange(e.target.value); setOpen(true); }}
+          onFocus={() => !readOnly && setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          placeholder={placeholder}
+          style={{
+            width: '100%', padding: '0 22px 0 8px', height: 34,
+            background: P.bgSunken, border: `1px solid ${P.border}`,
+            borderRadius: 6, fontSize: 12, color: P.textPrimary,
+            fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box',
+          }}
+        />
+        {!readOnly && (
+          <span style={{
+            position: 'absolute', right: 6, top: '50%',
+            transform: 'translateY(-50%)', pointerEvents: 'none',
+            color: P.textMuted, fontSize: 10,
+          }}>
+            ▾
+          </span>
+        )}
+      </div>
       {open && filtered.length > 0 && (
         <div style={{
-          position: 'absolute', top: '100%', left: 0, right: 0,
           background: P.bgSurface, border: `1px solid ${P.border}`,
           borderRadius: 6, boxShadow: '0 4px 16px rgba(28,26,23,0.12)',
-          zIndex: 9999, maxHeight: 180, overflowY: 'auto', marginTop: 2,
+          maxHeight: 180, overflowY: 'auto', marginTop: 4,
         }}>
           {filtered.map(opt => (
             <div
@@ -167,13 +168,11 @@ export function PrescriptionCard({
       background: P.bgSurface, border: `1px solid ${P.border}`,
       borderRadius: 12, marginBottom: 20,
       boxShadow: '0 1px 3px rgba(28,26,23,0.04)',
-      overflowX: isMobile ? 'visible' : 'auto',
     }}>
       {/* Card header */}
       <div style={{
         padding: '16px 20px', borderBottom: `1px solid ${P.border}`,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        minWidth: isMobile ? 0 : 760,
       }}>
         <span style={{ fontSize: 14, fontWeight: 500, color: P.textPrimary }}>Prescription</span>
         {!readOnly && (
@@ -236,8 +235,8 @@ export function PrescriptionCard({
                 }}
               >
                 {/* Medicine line + remove */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                  <div style={{ flex: 1, position: 'relative' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 10 }}>
+                  <div style={{ flex: 1 }}>
                     <input
                       {...register(`prescriptionItems.${index}.medicine`)}
                       onFocus={() => setActiveSearch(index)}
@@ -256,10 +255,9 @@ export function PrescriptionCard({
                     />
                     {activeSearch === index && (searchResults[index]?.length ?? 0) > 0 && (
                       <div style={{
-                        position: 'absolute', top: '100%', left: 0, right: 0,
                         background: P.bgSurface, border: `1px solid ${P.border}`,
                         borderRadius: 8, boxShadow: '0 8px 24px rgba(28,26,23,0.15)',
-                        zIndex: 9999, maxHeight: 180, overflowY: 'auto', marginTop: 4,
+                        maxHeight: 180, overflowY: 'auto', marginTop: 4,
                       }}>
                         {searchResults[index].map(med => (
                           <div
@@ -276,7 +274,7 @@ export function PrescriptionCard({
                   <button
                     type="button"
                     onClick={() => handleRemove(index)}
-                    style={{ background: 'none', border: 'none', color: P.sienna, cursor: 'pointer', padding: 6 }}
+                    style={{ background: 'none', border: 'none', color: P.sienna, cursor: 'pointer', padding: 6, marginTop: 4 }}
                   >
                     <X size={18} />
                   </button>
@@ -351,7 +349,7 @@ export function PrescriptionCard({
         </div>
       ) : (
         /* DESKTOP TABLE VIEW */
-        <>
+        <div style={{ overflowX: 'auto' }}>
           {/* Column headers */}
           <div style={{
             display: 'grid', gridTemplateColumns: cols,
@@ -375,19 +373,19 @@ export function PrescriptionCard({
               key={field.id}
               style={{
                 display: 'grid', gridTemplateColumns: cols,
-                gap: 6, padding: '8px 16px', alignItems: 'center',
+                gap: 6, padding: '8px 16px', alignItems: 'start',
                 borderBottom: `1px solid ${P.border}`,
                 minWidth: 760,
               }}
             >
               {!readOnly && (
-                <div style={{ color: P.textMuted, cursor: 'grab', display: 'flex', alignItems: 'center' }}>
+                <div style={{ color: P.textMuted, cursor: 'grab', display: 'flex', alignItems: 'center', height: 34 }}>
                   <GripVertical size={16} />
                 </div>
               )}
 
               {/* Medicine + autocomplete */}
-              <div style={{ position: 'relative' }}>
+              <div>
                 <input
                   {...register(`prescriptionItems.${index}.medicine`)}
                   readOnly={readOnly}
@@ -407,14 +405,11 @@ export function PrescriptionCard({
                 />
                 {activeSearch === index && (searchResults[index]?.length ?? 0) > 0 && (
                   <div style={{
-                    position: 'absolute',
-                    top: '100%', left: 0, right: 0,
                     background: P.bgSurface,
                     border: `1px solid ${P.border}`,
                     borderRadius: 8,
                     boxShadow: '0 8px 24px rgba(28,26,23,0.15)',
-                    zIndex: 9999,
-                    maxHeight: 220, overflowY: 'auto',
+                    maxHeight: 180, overflowY: 'auto',
                     marginTop: 4,
                   }}>
                     {searchResults[index].map(med => (
@@ -536,7 +531,7 @@ export function PrescriptionCard({
                   type="button"
                   onClick={() => handleRemove(index)}
                   style={{
-                    width: 28, height: 28, background: 'transparent', border: 'none',
+                    width: 28, height: 34, background: 'transparent', border: 'none',
                     color: P.textMuted, cursor: 'pointer',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}
@@ -546,7 +541,7 @@ export function PrescriptionCard({
               )}
             </div>
           ))}
-        </>
+        </div>
       )}
 
       {fields.length === 0 && (

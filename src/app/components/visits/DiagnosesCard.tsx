@@ -74,11 +74,18 @@ export function DiagnosesCard({ patientId, visitId, ensureVisitId, disableAutoAp
       background: P.bgSurface,
       border: `1px solid ${P.border}`,
       borderRadius: 12,
-      overflow: 'hidden',
       marginBottom: 20,
       boxShadow: '0 1px 3px rgba(28,26,23,0.04)'
     }}>
-      <div style={{ padding: '16px 20px', borderBottom: `1px solid ${P.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{
+        padding: '16px 20px',
+        borderBottom: `1px solid ${P.border}`,
+        borderTopLeftRadius: 12,
+        borderTopRightRadius: 12,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between'
+      }}>
         <span style={{ fontSize: 14, fontWeight: 500, color: P.textPrimary }}>Diagnoses</span>
         <button
           type="button"

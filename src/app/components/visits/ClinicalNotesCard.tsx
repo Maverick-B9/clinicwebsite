@@ -164,8 +164,8 @@ export function ClinicalNotesCard({ patientId, visitId, ensureVisitId, visitNumb
   if (loading) return null;
 
   return (
-    <div style={{ background: P.bgSurface, border: `1px solid ${P.border}`, borderRadius: 12, marginBottom: 20, overflow: 'hidden', boxShadow: '0 1px 3px rgba(28,26,23,0.04)' }}>
-      <div style={{ padding: '16px 20px', borderBottom: `1px solid ${P.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+    <div style={{ background: P.bgSurface, border: `1px solid ${P.border}`, borderRadius: 12, marginBottom: 20, boxShadow: '0 1px 3px rgba(28,26,23,0.04)' }}>
+      <div style={{ padding: '16px 20px', borderBottom: `1px solid ${P.border}`, borderTopLeftRadius: 12, borderTopRightRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <span style={{ fontSize: 14, fontWeight: 500, color: P.textPrimary }}>Clinical Notes</span>
           <span style={{ fontSize: 11, color: P.textMuted, marginLeft: 8 }}>Assign symptom numbers to track across visits</span>
