@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { getPatient } from '../../lib/services/patients.service';
 import type { Patient, PaymentMethod } from '../../types';
@@ -11,11 +11,13 @@ import { ClinicalNotesCard } from '../components/visits/ClinicalNotesCard';
 import { PreviousVisitsPanel } from '../components/visits/PreviousVisitsPanel';
 import { SignaturePad } from '../components/visits/SignaturePad';
 import { FormProvider, useForm } from 'react-hook-form';
-import { createVisit, saveVisit, saveSignature } from '../../lib/services/visits.service';
+import { createVisit, saveVisit, saveSignature, listVisits } from '../../lib/services/visits.service';
 import { addPrescriptionItem, updatePrescriptionItem } from '../../lib/services/prescriptions.service';
 import { useAuthStore } from '../../store/auth.store';
 import { useIsMobile } from '../components/ui/use-mobile';
 import { toast } from 'sonner';
+import { collection, doc, deleteDoc, getDocs } from 'firebase/firestore';
+import { db } from '../../lib/firebase';
 
 export function NewVisitPage() {
   const { patientId } = useParams();
@@ -29,7 +31,9 @@ export function NewVisitPage() {
   const [saved, setSaved] = useState(false);
   const [allergyDismissed, setAllergyDismissed] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH');
-  const creatingVisit = useRef(false);
+  const visitPromise = useRef<Promise<{ id: string; visitNumber: number }> | null>(null);
+  const isSavedRef = useRef(false);
+  const activeVisitIdRef = useRef<string | null>(null);
   const isMobile = useIsMobile();
 
   const methods = useForm({
@@ -49,27 +53,66 @@ export function NewVisitPage() {
   });
 
   useEffect(() => {
-    if (patientId) getPatient(patientId).then(setPatient);
+    activeVisitIdRef.current = visitId;
+  }, [visitId]);
+
+  useEffect(() => {
+    if (patientId) {
+      getPatient(patientId).then(p => {
+        setPatient(p);
+        if (p) {
+          listVisits(patientId).then(visits => {
+            const maxNum = visits.length > 0 ? Math.max(...visits.map(v => v.visitNumber || 0)) : (p.visitCount || 0);
+            setVisitNumber(maxNum + 1);
+          }).catch(() => {
+            setVisitNumber((p.visitCount || 0) + 1);
+          });
+        }
+      });
+    }
+  }, [patientId]);
+
+  // Clean up empty draft if user navigates away without saving
+  useEffect(() => {
+    return () => {
+      const vid = activeVisitIdRef.current;
+      if (vid && !isSavedRef.current && patientId) {
+        (async () => {
+          try {
+            const [dxSnap, rxSnap] = await Promise.all([
+              getDocs(collection(db, 'patients', patientId, 'visits', vid, 'diagnoses')),
+              getDocs(collection(db, 'patients', patientId, 'visits', vid, 'prescriptionItems')),
+            ]);
+            if (dxSnap.empty && rxSnap.empty) {
+              await deleteDoc(doc(db, 'patients', patientId, 'visits', vid));
+            }
+          } catch (e) {
+            // ignore unmount cleanup error
+          }
+        })();
+      }
+    };
   }, [patientId]);
 
   /**
    * Ensures a visit doc exists. Creates it on first call only.
-   * Returns the visitId (existing or newly created).
+   * Race-free promise ref allows concurrent callers to share the in-flight creation.
    */
-  const ensureVisitCreated = async (): Promise<string> => {
-    if (visitId) return visitId;
-    if (creatingVisit.current) {
-      // Wait for in-flight creation
-      await new Promise(res => setTimeout(res, 500));
-      if (visitId) return visitId!;
+  const ensureVisitId = useCallback(async (): Promise<string> => {
+    if (!visitPromise.current) {
+      visitPromise.current = createVisit(patientId!, user!.id, user!.name)
+        .then(v => {
+          setVisitId(v.id);
+          setVisitNumber(v.visitNumber);
+          return { id: v.id, visitNumber: v.visitNumber };
+        })
+        .catch(e => {
+          visitPromise.current = null;
+          throw e;
+        });
     }
-    creatingVisit.current = true;
-    const v = await createVisit(patientId!, user!.id, user!.name);
-    setVisitId(v.id);
-    setVisitNumber(v.visitNumber);
-    creatingVisit.current = false;
-    return v.id;
-  };
+    return (await visitPromise.current).id;
+  }, [patientId, user]);
 
   if (!patient) {
     return <div style={{ padding: 40, textAlign: 'center', color: P.textMuted }}>Loading...</div>;
@@ -80,7 +123,7 @@ export function NewVisitPage() {
     if (saving) return;
     setSaving(true);
     try {
-      const vid = await ensureVisitCreated();
+      const vid = await ensureVisitId();
 
       const cf = methods.getValues('consultationFee');
       const mf = methods.getValues('medicineFee');
@@ -126,6 +169,7 @@ export function NewVisitPage() {
         }
       }
 
+      isSavedRef.current = true;
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
       if (!isDraft) navigate(`/patients/${patient.id}`);
@@ -176,7 +220,7 @@ export function NewVisitPage() {
             <button onClick={() => navigate(`/patients/${patient.id}`)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: P.textMuted, display: 'flex' }}><ArrowLeft size={18} /></button>
             <div>
               <div style={{ fontSize: 14, fontWeight: 500, color: P.textPrimary }}>{patient.name}</div>
-              <div style={{ fontSize: 11, color: P.textMuted, fontFamily: 'JetBrains Mono, monospace' }}>{patient.patientRefId} · Visit #{visitNumber || '?'}</div>
+              <div style={{ fontSize: 11, color: P.textMuted, fontFamily: 'JetBrains Mono, monospace' }}>{patient.patientRefId} · Visit #{visitNumber}</div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 16 }}>
               <span style={{ fontSize: 12, color: P.textMuted }}>Visit date:</span>
@@ -196,16 +240,15 @@ export function NewVisitPage() {
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 920 }}>
-          {visitId && <DiagnosesCard patientId={patient.id} visitId={visitId} />}
+          <DiagnosesCard patientId={patient.id} visitId={visitId} ensureVisitId={ensureVisitId} />
           <PreviousVisitsPanel patientId={patient.id} currentVisitId={visitId || undefined} />
-          {visitId && (
-            <ClinicalNotesCard
-              patientId={patient.id}
-              visitId={visitId}
-              visitNumber={visitNumber}
-              visitDate={visitDate || new Date().toISOString().split('T')[0]}
-            />
-          )}
+          <ClinicalNotesCard
+            patientId={patient.id}
+            visitId={visitId}
+            ensureVisitId={ensureVisitId}
+            visitNumber={visitNumber}
+            visitDate={visitDate || new Date().toISOString().split('T')[0]}
+          />
           <PrescriptionCard />
           <SectionCard title="Fee &amp; Payment">
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr', gap: 12, marginBottom: 14 }}>
@@ -230,11 +273,15 @@ export function NewVisitPage() {
           </SectionCard>
           <SectionCard title="Doctor's Signature">
             <SignaturePad onConfirm={async (dataUrl) => {
-              if (patient && visitId) {
-                await saveSignature(patient.id, visitId, dataUrl);
-                toast.success('Signature saved successfully!');
-              } else {
-                toast.error('Save the visit first before adding a signature.');
+              if (patient) {
+                try {
+                  const vid = await ensureVisitId();
+                  await saveSignature(patient.id, vid, dataUrl);
+                  toast.success('Signature saved successfully!');
+                } catch (err: any) {
+                  console.error('[NewVisitPage] signature failed:', err);
+                  toast.error(`Signature failed: ${err?.message ?? 'Check console.'}`);
+                }
               }
             }} />
           </SectionCard>

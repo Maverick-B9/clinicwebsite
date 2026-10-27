@@ -110,11 +110,13 @@ export async function saveVisit(
     console.log('computed:', { totalFee, paidAmount, paymentStatus });
   }
 
+  const isDraft = data.isDraft !== undefined ? data.isDraft : false;
+
   await updateVisit(patientId, visitId, {
     ...data,
     totalFee,
     paymentStatus,
-    isDraft: false,
+    isDraft,
   });
 
   // Update patient fields carefully:
@@ -132,10 +134,10 @@ export async function saveVisit(
   });
 
   const patientUpdates: any = { updatedAt: serverTimestamp() };
-  if (wasDraft) {
+  if (wasDraft && !isDraft) {
     patientUpdates.visitCount = increment(1);
   }
-  if (isLatestVisit || wasDraft) {
+  if (!isDraft && (isLatestVisit || wasDraft)) {
     patientUpdates.lastVisitDate = savedVisitDate;
     // Only update nextFollowUpDate if explicitly provided
     if (data.followUpDate !== undefined) {

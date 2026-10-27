@@ -288,10 +288,16 @@ export function VisitDetailPage() {
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 920 }}>
-          <DiagnosesCard patientId={patient.id} visitId={visitId!} disableAutoAppend={true} />
+          <DiagnosesCard
+            patientId={patient.id}
+            visitId={visitId!}
+            ensureVisitId={async () => visitId!}
+            disableAutoAppend={true}
+          />
           <ClinicalNotesCard
             patientId={patient.id}
             visitId={visitId!}
+            ensureVisitId={async () => visitId!}
             visitNumber={visit.visitNumber}
             visitDate={visitDateVal || new Date().toISOString().split('T')[0]}
             readOnly={readOnly || false}

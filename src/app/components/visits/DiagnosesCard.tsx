@@ -3,14 +3,16 @@ import { useFormContext, useFieldArray } from 'react-hook-form';
 import { P } from '../../utils/palette';
 import { X, Plus } from 'lucide-react';
 import { addDiagnosis, updateDiagnosis, deleteDiagnosis } from '../../../lib/services/diagnoses.service';
+import { toast } from 'sonner';
 
 interface DiagnosesCardProps {
   patientId: string;
-  visitId: string;
+  visitId: string | null;
+  ensureVisitId?: () => Promise<string>;
   disableAutoAppend?: boolean;
 }
 
-export function DiagnosesCard({ patientId, visitId, disableAutoAppend = false }: DiagnosesCardProps) {
+export function DiagnosesCard({ patientId, visitId, ensureVisitId, disableAutoAppend = false }: DiagnosesCardProps) {
   const { control, register, getValues, setValue } = useFormContext();
   const { fields, append, remove } = useFieldArray({
     control,
@@ -21,25 +23,41 @@ export function DiagnosesCard({ patientId, visitId, disableAutoAppend = false }:
     const diag = getValues(`diagnoses.${index}`);
     if (!diag.text.trim()) return;
 
-    if (diag.id) {
-      await updateDiagnosis(patientId, visitId, diag.id, {
-        text: diag.text,
-        type: diag.type
-      });
-    } else {
-      const newDiag = await addDiagnosis(patientId, visitId, {
-        text: diag.text,
-        type: diag.type,
-        sortOrder: index
-      });
-      setValue(`diagnoses.${index}.id`, newDiag.id);
+    try {
+      const vid = visitId ?? (ensureVisitId ? await ensureVisitId() : null);
+      if (!vid) return;
+
+      if (diag.id) {
+        await updateDiagnosis(patientId, vid, diag.id, {
+          text: diag.text,
+          type: diag.type
+        });
+      } else {
+        const newDiag = await addDiagnosis(patientId, vid, {
+          text: diag.text,
+          type: diag.type,
+          sortOrder: index
+        });
+        setValue(`diagnoses.${index}.id`, newDiag.id);
+      }
+    } catch (err: any) {
+      console.error('[DiagnosesCard] handleBlur error:', err);
+      toast.error(err?.code || err?.message || 'Failed to save diagnosis');
     }
   };
 
   const handleRemove = async (index: number) => {
     const diag = getValues(`diagnoses.${index}`);
     if (diag.id) {
-      await deleteDiagnosis(patientId, visitId, diag.id);
+      try {
+        const vid = visitId ?? (ensureVisitId ? await ensureVisitId() : null);
+        if (vid) {
+          await deleteDiagnosis(patientId, vid, diag.id);
+        }
+      } catch (err: any) {
+        console.error('[DiagnosesCard] handleRemove error:', err);
+        toast.error(err?.code || err?.message || 'Failed to delete diagnosis');
+      }
     }
     remove(index);
   };

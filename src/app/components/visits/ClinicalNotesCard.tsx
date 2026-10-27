@@ -4,10 +4,12 @@ import { Plus, ChevronDown, ChevronUp, History } from 'lucide-react';
 import { listPatientSymptoms, getSymptomHistory, saveSymptomNote } from '../../../lib/services/symptoms.service';
 import { getDocs, collection, query, orderBy } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
+import { toast } from 'sonner';
 
 interface Props {
   patientId: string;
-  visitId: string;
+  visitId: string | null;
+  ensureVisitId?: () => Promise<string>;
   visitNumber: number;
   visitDate: string;
   readOnly?: boolean;
@@ -39,7 +41,7 @@ async function loadExistingNotesForVisit(patientId: string, visitId: string): Pr
     }));
 }
 
-export function ClinicalNotesCard({ patientId, visitId, visitNumber, visitDate, readOnly = false }: Props) {
+export function ClinicalNotesCard({ patientId, visitId, ensureVisitId, visitNumber, visitDate, readOnly = false }: Props) {
   const [existingSymptoms, setExistingSymptoms] = useState<{ number: number; label: string }[]>([]);
   const [entries, setEntries] = useState<SymptomEntry[]>([]);
   const [nextNumber, setNextNumber] = useState(1);
@@ -49,28 +51,34 @@ export function ClinicalNotesCard({ patientId, visitId, visitNumber, visitDate, 
 
   useEffect(() => {
     async function init() {
-      const [symptoms, existingNotes] = await Promise.all([
-        listPatientSymptoms(patientId),
-        loadExistingNotesForVisit(patientId, visitId),
-      ]);
+      try {
+        const symptomsPromise = listPatientSymptoms(patientId);
+        const notesPromise = visitId ? loadExistingNotesForVisit(patientId, visitId) : Promise.resolve([]);
+        const [symptoms, existingNotes] = await Promise.all([
+          symptomsPromise,
+          notesPromise,
+        ]);
 
-      setExistingSymptoms(symptoms);
-      const maxNum = symptoms.length > 0 ? Math.max(...symptoms.map(s => s.number)) : 0;
-      setNextNumber(maxNum + 1);
+        setExistingSymptoms(symptoms);
+        const maxNum = symptoms.length > 0 ? Math.max(...symptoms.map(s => s.number)) : 0;
+        setNextNumber(maxNum + 1);
 
-      // Pre-populate entries with notes already saved for this visit
-      if (existingNotes.length > 0) {
-        setEntries(existingNotes.map(n => ({
-          symptomNumber: n.symptomNumber,
-          symptomLabel: n.symptomLabel,
-          notes: n.notes,
-          isNew: false,
-          showHistory: false,
-          history: [],
-        })));
+        // Pre-populate entries with notes already saved for this visit
+        if (existingNotes.length > 0) {
+          setEntries(existingNotes.map(n => ({
+            symptomNumber: n.symptomNumber,
+            symptomLabel: n.symptomLabel,
+            notes: n.notes,
+            isNew: false,
+            showHistory: false,
+            history: [],
+          })));
+        }
+      } catch (err) {
+        console.error('[ClinicalNotesCard] init error:', err);
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     }
     init();
   }, [patientId, visitId]);
@@ -127,20 +135,23 @@ export function ClinicalNotesCard({ patientId, visitId, visitNumber, visitDate, 
 
     setSavingIndices(prev => [...prev, index]);
     try {
+      const vid = visitId ?? (ensureVisitId ? await ensureVisitId() : null);
+      if (!vid) throw new Error('No visit ID');
+
       await saveSymptomNote(patientId, {
         symptomNumber: entry.symptomNumber,
         symptomLabel: entry.symptomLabel,
         patientId,
-        visitId,
+        visitId: vid,
         visitDate,
         visitNumber,
         notes: entry.notes,
       });
       setSavedIndices(prev => [...prev, index]);
       setTimeout(() => setSavedIndices(prev => prev.filter(i => i !== index)), 2000);
-    } catch (err) {
-      console.error(err);
-      alert('Failed to save note');
+    } catch (err: any) {
+      console.error('[ClinicalNotesCard] saveEntry error:', err);
+      toast.error(err?.code || err?.message || 'Failed to save note');
     } finally {
       setSavingIndices(prev => prev.filter(i => i !== index));
     }
