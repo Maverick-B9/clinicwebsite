@@ -101,6 +101,43 @@ export function PatientProfilePage() {
                   </div>
                 ))}
               </div>
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 500, color: P.textSecondary, marginBottom: 12, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Guardian, Identity &amp; Medical History</div>
+                <div style={{ display: 'flex', gap: 16, padding: '7px 0', borderBottom: `1px solid ${P.border}` }}>
+                  <span style={{ fontSize: 12, color: P.textMuted, width: 130, flexShrink: 0 }}>Guardian</span>
+                  <span style={{ fontSize: 12, color: P.textPrimary }}>
+                    {patient.guardianName || '—'}
+                    {patient.guardianRelation ? ` (${patient.guardianRelation})` : ''}
+                    {patient.guardianPatientId && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/patients/${patient.guardianPatientId}`)}
+                        style={{
+                          marginLeft: 8, background: 'none', border: 'none', padding: 0,
+                          color: P.violet, fontSize: 12, fontWeight: 500, cursor: 'pointer',
+                          textDecoration: 'underline', fontFamily: 'inherit',
+                        }}
+                      >
+                        View profile{patient.guardianPatientRefId ? ` (${patient.guardianPatientRefId})` : ''}
+                      </button>
+                    )}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: 16, padding: '7px 0', borderBottom: `1px solid ${P.border}` }}>
+                  <span style={{ fontSize: 12, color: P.textMuted, width: 130, flexShrink: 0 }}>ID</span>
+                  <span style={{ fontSize: 12, color: P.textPrimary }}>
+                    {patient.idType || patient.idNumber ? `${patient.idType || 'ID'}: ${patient.idNumber || '—'}` : '—'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: 16, padding: '7px 0', borderBottom: `1px solid ${P.border}` }}>
+                  <span style={{ fontSize: 12, color: P.textMuted, width: 130, flexShrink: 0 }}>Occupation</span>
+                  <span style={{ fontSize: 12, color: P.textPrimary }}>{patient.occupation || '—'}</span>
+                </div>
+                <div style={{ display: 'flex', gap: 16, padding: '7px 0', borderBottom: `1px solid ${P.border}` }}>
+                  <span style={{ fontSize: 12, color: P.textMuted, width: 130, flexShrink: 0 }}>Medical history</span>
+                  <span style={{ fontSize: 12, color: P.textPrimary, whiteSpace: 'pre-wrap' }}>{patient.medicalHistory || patient.notes || '—'}</span>
+                </div>
+              </div>
             </div>
           )}
           {tab === 'visits' && (

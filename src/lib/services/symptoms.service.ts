@@ -1,4 +1,4 @@
-﻿import {
+import {
   collection, addDoc, updateDoc, getDocs,
   query, where, orderBy, serverTimestamp,
 } from 'firebase/firestore';
@@ -18,6 +18,7 @@ export async function listPatientSymptoms(
   const seen = new Map<number, string>();
   snap.docs.forEach(d => {
     const data = d.data();
+    if (data.noteCategory === 'VITAL_INVESTIGATION') return;
     if (!seen.has(data.symptomNumber)) {
       seen.set(data.symptomNumber, data.symptomLabel);
     }
@@ -37,7 +38,9 @@ export async function getSymptomHistory(
       orderBy('visitNumber', 'asc'),
     ),
   );
-  return snap.docs.map(d => ({ id: d.id, ...d.data() } as SymptomNote));
+  return snap.docs
+    .map(d => ({ id: d.id, ...d.data() } as SymptomNote))
+    .filter(n => n.noteCategory !== 'VITAL_INVESTIGATION');
 }
 
 /** Add or update a symptom note for the current visit (upsert by symptomNumber + visitId) */
@@ -45,15 +48,16 @@ export async function saveSymptomNote(
   patientId: string,
   data: Omit<SymptomNote, 'id' | 'createdAt' | 'updatedAt'>,
 ): Promise<SymptomNote> {
-  const existing = await getDocs(
+  const existingSnap = await getDocs(
     query(
       collection(db, 'patients', patientId, 'symptomNotes'),
       where('symptomNumber', '==', data.symptomNumber),
       where('visitId', '==', data.visitId),
     ),
   );
-  if (!existing.empty) {
-    const docRef = existing.docs[0].ref;
+  const existingDoc = existingSnap.docs.find(d => d.data().noteCategory !== 'VITAL_INVESTIGATION');
+  if (existingDoc) {
+    const docRef = existingDoc.ref;
     await updateDoc(docRef, { notes: data.notes, updatedAt: serverTimestamp() });
     return { id: docRef.id, ...data, createdAt: new Date() as any, updatedAt: new Date() as any };
   }

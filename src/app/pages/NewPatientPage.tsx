@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { P } from '../utils/palette';
 import { ArrowLeft, User, RefreshCw, X, AlertTriangle, CheckCircle, ChevronDown, ChevronRight } from 'lucide-react';
 import { Inp, Sel, Card, Btn } from '../components/common/SharedUI';
+import { GuardianSection } from '../components/patients/GuardianSection';
 import { useNavigate } from 'react-router';
 import { createPatient } from '../../lib/services/patients.service';
 
@@ -39,8 +40,10 @@ export function NewPatientPage() {
 
   const [formData, setFormData] = useState({
     name: '', dob: '', bloodGroup: 'Unknown', maritalStatus: '', mobile: '', email: '',
-    address: '', city: '', state: '', pincode: '', guardianName: '', guardianRelation: '',
-    idType: '', idNumber: '', occupation: '', referredBy: '', insuranceProvider: '', insurancePolicy: '', notes: ''
+    address: '', city: '', state: '', pincode: '',
+    guardianName: '', guardianRelation: '', guardianPatientId: '', guardianPatientRefId: '',
+    idType: '', idNumber: '', occupation: '',
+    referredBy: '', medicalHistory: '', insuranceProvider: '', insurancePolicy: '', notes: ''
   });
 
   const handleChange = (k: string, v: string) => setFormData(prev => ({...prev, [k]: v}));
@@ -52,8 +55,12 @@ export function NewPatientPage() {
         maritalStatus: formData.maritalStatus, mobile: formData.mobile, email: formData.email,
         address: formData.address, city: formData.city, state: formData.state, pincode: formData.pincode,
         guardianName: formData.guardianName, guardianRelation: formData.guardianRelation,
+        guardianPatientId: formData.guardianPatientId || undefined,
+        guardianPatientRefId: formData.guardianPatientRefId || undefined,
         idType: formData.idType, idNumber: formData.idNumber, occupation: formData.occupation,
-        referredBy: formData.referredBy, allergies, insuranceProvider: formData.insuranceProvider,
+        referredBy: formData.referredBy, allergies,
+        medicalHistory: formData.medicalHistory,
+        insuranceProvider: formData.insuranceProvider,
         insurancePolicy: formData.insurancePolicy, notes: formData.notes,
         isActive: true, visitCount: 0
       } as any, "user");
@@ -127,23 +134,30 @@ export function NewPatientPage() {
               </div>
             </div>
           </Card>
+          <GuardianSection
+            guardianName={formData.guardianName}
+            guardianRelation={formData.guardianRelation}
+            guardianPatientId={formData.guardianPatientId}
+            guardianPatientRefId={formData.guardianPatientRefId}
+            onChange={(field, value) => handleChange(field, value)}
+          />
           <Card>
-            <div style={{ padding:"14px 20px", borderBottom:`1px solid ${P.border}` }}><span style={{ fontSize:14, fontWeight:500, color:P.textPrimary }}>Guardian & identity</span></div>
+            <div style={{ padding:"14px 20px", borderBottom:`1px solid ${P.border}` }}><span style={{ fontSize:14, fontWeight:500, color:P.textPrimary }}>Identity</span></div>
             <div style={{ padding:20, display:"flex", flexDirection:"column", gap:14 }}>
               <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
-                <Inp label="Guardian name" value={formData.guardianName} onChange={v => handleChange('guardianName',v)} placeholder="Full name"/>
-                <Sel label="Relationship" value={formData.guardianRelation} onChange={v => handleChange('guardianRelation',v)} placeholder="Select..." options={["Father","Mother","Spouse","Guardian","Self"].map(r => ({ value:r, label:r }))}/>
-              </div>
-              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
-                <Sel label="ID type" value={formData.idType} onChange={v => handleChange('idType',v)} placeholder="Select..." options={["Aadhaar","PAN","Passport","Driving Licence"].map(t => ({ value:t, label:t }))}/>
+                <Sel label="ID" value={formData.idType} onChange={v => handleChange('idType',v)} placeholder="Select..." options={["Aadhaar","PAN","Passport","Driving Licence"].map(t => ({ value:t, label:t }))}/>
                 <Inp label="ID number" value={formData.idNumber} onChange={v => handleChange('idNumber',v)} placeholder="XXXX XXXX XXXX" mono/>
               </div>
               <Inp label="Occupation" value={formData.occupation} onChange={v => handleChange('occupation',v)} placeholder="e.g. Teacher, Engineer, Homemaker"/>
             </div>
           </Card>
           <Card>
-            <div style={{ padding:"14px 20px", borderBottom:`1px solid ${P.border}` }}><span style={{ fontSize:14, fontWeight:500, color:P.textPrimary }}>Medical intake</span></div>
+            <div style={{ padding:"14px 20px", borderBottom:`1px solid ${P.border}` }}><span style={{ fontSize:14, fontWeight:500, color:P.textPrimary }}>Medical History</span></div>
             <div style={{ padding:20, display:"flex", flexDirection:"column", gap:14 }}>
+              <div>
+                <label style={{ display:"block", fontSize:11, fontWeight:500, color:P.textSecondary, marginBottom:6, letterSpacing:"0.04em" }}>Medical history</label>
+                <textarea value={formData.medicalHistory} onChange={e => handleChange('medicalHistory',e.target.value)} rows={4} placeholder="Past illnesses, surgeries, chronic conditions, family history, current medications..." style={{ width:"100%", padding:10, background:P.bgSunken, border:`1.5px solid ${P.border}`, borderRadius:8, fontSize:13, fontFamily:"inherit", color:P.textPrimary, resize:"vertical", outline:"none", boxSizing:"border-box" }}/>
+              </div>
               <Inp label="Referred by" value={formData.referredBy} onChange={v => handleChange('referredBy',v)} placeholder="Doctor name or existing patient"/>
               <div>
                 <div style={{ fontSize:11, fontWeight:500, color:P.textSecondary, marginBottom:6, letterSpacing:"0.04em" }}>Known allergies</div>

@@ -8,6 +8,7 @@ import { SectionCard, Btn, Inp, Sel, Bdg } from '../components/common/SharedUI';
 import { DiagnosesCard } from '../components/visits/DiagnosesCard';
 import { PrescriptionCard } from '../components/visits/PrescriptionCard';
 import { ClinicalNotesCard } from '../components/visits/ClinicalNotesCard';
+import { VitalsInvestigationsCard } from '../components/visits/VitalsInvestigationsCard';
 import { PreviousVisitsPanel } from '../components/visits/PreviousVisitsPanel';
 import { SignaturePad } from '../components/visits/SignaturePad';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -40,7 +41,7 @@ export function NewVisitPage() {
     defaultValues: {
       diagnoses: [] as any[],
       prescriptionItems: [] as any[],
-      consultationFee: '500',
+      consultationFee: '150',
       medicineFee: '0',
       discount: '0',
       paidAmount: '0',
@@ -155,8 +156,8 @@ export function NewVisitPage() {
           quantity: item.quantity ?? '',
           dosage: item.dosage ?? '',
           repetition: item.repetition ?? '',
-          durationDays: Number(item.durationDays) || 5,
-          beforeAfterFood: item.beforeAfterFood ?? 'AFTER',
+          durationDays: Number(item.durationDays) || 15,
+          beforeAfterFood: item.beforeAfterFood ?? 'BEFORE',
           instructions: item.notes ?? '',
           sortOrder: i,
         };
@@ -249,6 +250,13 @@ export function NewVisitPage() {
             visitNumber={visitNumber}
             visitDate={visitDate || new Date().toISOString().split('T')[0]}
           />
+          <VitalsInvestigationsCard
+            patientId={patient.id}
+            visitId={visitId}
+            ensureVisitId={ensureVisitId}
+            visitNumber={visitNumber}
+            visitDate={visitDate || new Date().toISOString().split('T')[0]}
+          />
           <PrescriptionCard />
           <SectionCard title="Fee &amp; Payment">
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr', gap: 12, marginBottom: 14 }}>
@@ -262,9 +270,22 @@ export function NewVisitPage() {
               <div style={{ width: 1, height: 24, background: P.border, margin: '0 12px' }} />
               <Bdg variant={statusVariant}>{paymentStatus}</Bdg>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr', gap: 12, marginBottom: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr', gap: 12, marginBottom: 14, alignItems: 'end' }}>
               <Sel label="Payment Method" value={paymentMethod} onChange={v => setPaymentMethod(v as PaymentMethod)} options={PAYMENT_METHODS.map(m => ({ value: m, label: m }))} />
-              <Inp label="Paid Amount" name="paidAmount" pre={<span style={{ fontSize: 12, fontFamily: 'JetBrains Mono, monospace' }}>₹</span>} value={paidAmount} onChange={v => methods.setValue('paidAmount', v)} />
+              <div>
+                <Inp label="Paid Amount" name="paidAmount" pre={<span style={{ fontSize: 12, fontFamily: 'JetBrains Mono, monospace' }}>₹</span>} value={paidAmount} onChange={v => methods.setValue('paidAmount', v)} />
+                <button
+                  type="button"
+                  onClick={() => methods.setValue('paidAmount', String(Math.max(0, total)))}
+                  style={{
+                    marginTop: 6, background: P.sageLight, border: `1px solid ${P.sage}`,
+                    color: P.sageDark, padding: '4px 10px', borderRadius: 6,
+                    fontSize: 11, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit',
+                  }}
+                >
+                  Mark full amount paid (₹{Math.max(0, total)})
+                </button>
+              </div>
               {paymentMethod !== 'CASH' && (
                 <Inp label={refLabel} name="paymentReference" value={methods.watch('paymentReference')} onChange={v => methods.setValue('paymentReference', v)} />
               )}

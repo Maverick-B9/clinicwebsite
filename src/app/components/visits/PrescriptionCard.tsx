@@ -179,8 +179,8 @@ export function PrescriptionCard({
           <button
             type="button"
             onClick={() => append({
-              medicine: '', potency: '', quantity: '', dosage: '', repetition: '',
-              durationDays: 5, beforeAfterFood: 'AFTER', notes: '',
+              medicine: '', potency: '', quantity: '', dosage: '', repetition: 'TDS',
+              durationDays: 15, beforeAfterFood: 'BEFORE', notes: '',
             })}
             style={{
               background: 'transparent', border: `1.5px solid ${P.border}`,
@@ -338,7 +338,7 @@ export function PrescriptionCard({
                     <input
                       type="number"
                       {...register(`prescriptionItems.${index}.durationDays`, { valueAsNumber: true })}
-                      placeholder="5"
+                      placeholder="15"
                       style={{ width: '100%', height: 32, padding: '0 8px', background: P.bgSurface, border: `1px solid ${P.border}`, borderRadius: 6, fontSize: 12, outline: 'none', boxSizing: 'border-box' }}
                     />
                   </div>

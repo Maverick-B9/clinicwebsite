@@ -6,6 +6,7 @@ import { listDiagnoses } from '../../../lib/services/diagnoses.service';
 import { listPrescriptionItems } from '../../../lib/services/prescriptions.service';
 import { getDocs, collection, query, orderBy } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
+import { listVitalInvestigationNotesByVisit, toRoman } from '../../../lib/services/vitalsInvestigations.service';
 import type { Visit, Diagnosis, PrescriptionItem } from '../../../types';
 import { useIsMobile } from '../ui/use-mobile';
 
@@ -20,11 +21,18 @@ interface SymptomNoteRow {
   notes: string;
 }
 
+interface VitalInvestigationRow {
+  itemNumber: number;
+  itemLabel: string;
+  notes: string;
+}
+
 interface VisitSummary {
   visit: Visit;
   diagnoses: Diagnosis[];
   prescriptions: PrescriptionItem[];
   clinicalNotes: SymptomNoteRow[];
+  vitalsInvestigations: VitalInvestigationRow[];
   expanded: boolean;
 }
 
@@ -42,7 +50,7 @@ async function listSymptomNotesByVisit(patientId: string, visitId: string): Prom
   );
   return snap.docs
     .map(d => d.data() as any)
-    .filter(d => d.visitId === visitId)
+    .filter(d => d.visitId === visitId && d.noteCategory !== 'VITAL_INVESTIGATION')
     .map(d => ({
       symptomNumber: d.symptomNumber,
       symptomLabel: d.symptomLabel,
@@ -50,13 +58,14 @@ async function listSymptomNotesByVisit(patientId: string, visitId: string): Prom
     }));
 }
 
-async function loadVisitDetail(patientId: string, visit: Visit): Promise<{ diagnoses: Diagnosis[]; prescriptions: PrescriptionItem[]; clinicalNotes: SymptomNoteRow[] }> {
-  const [dx, rx, cn] = await Promise.all([
+async function loadVisitDetail(patientId: string, visit: Visit): Promise<{ diagnoses: Diagnosis[]; prescriptions: PrescriptionItem[]; clinicalNotes: SymptomNoteRow[]; vitalsInvestigations: VitalInvestigationRow[] }> {
+  const [dx, rx, cn, vi] = await Promise.all([
     listDiagnoses(patientId, visit.id),
     listPrescriptionItems(patientId, visit.id),
     listSymptomNotesByVisit(patientId, visit.id),
+    listVitalInvestigationNotesByVisit(patientId, visit.id),
   ]);
-  return { diagnoses: dx, prescriptions: rx, clinicalNotes: cn };
+  return { diagnoses: dx, prescriptions: rx, clinicalNotes: cn, vitalsInvestigations: vi };
 }
 
 export function PreviousVisitsPanel({ patientId, currentVisitId }: Props) {
@@ -74,7 +83,7 @@ export function PreviousVisitsPanel({ patientId, currentVisitId }: Props) {
             const detail = await loadVisitDetail(patientId, visit);
             return { visit, ...detail, expanded: true };
           }
-          return { visit, diagnoses: [], prescriptions: [], clinicalNotes: [], expanded: false };
+          return { visit, diagnoses: [], prescriptions: [], clinicalNotes: [], vitalsInvestigations: [], expanded: false };
         })
       );
       setSummaries(loaded);
@@ -85,7 +94,7 @@ export function PreviousVisitsPanel({ patientId, currentVisitId }: Props) {
 
   const toggleExpand = async (index: number) => {
     const summary = summaries[index];
-    if (!summary.expanded && summary.diagnoses.length === 0 && summary.clinicalNotes.length === 0) {
+    if (!summary.expanded && summary.diagnoses.length === 0 && summary.clinicalNotes.length === 0 && summary.vitalsInvestigations.length === 0) {
       const detail = await loadVisitDetail(patientId, summary.visit);
       setSummaries(prev => prev.map((s, i) =>
         i === index ? { ...s, ...detail, expanded: true } : s
@@ -238,6 +247,28 @@ export function PreviousVisitsPanel({ patientId, currentVisitId }: Props) {
                     </div>
                   )}
                 </div>
+
+                {/* Vitals and Investigations */}
+                {s.vitalsInvestigations.length > 0 && (
+                  <div style={{ marginTop: 12 }}>
+                    <div style={{ fontSize: 11, fontWeight: 500, color: P.textMuted, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 8 }}>
+                      Vitals &amp; Investigations
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      {s.vitalsInvestigations.map((vi, vii) => (
+                        <div key={vii} style={{ background: P.bgSunken, border: `1px solid ${P.border}`, borderRadius: 8, padding: '8px 12px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                            <div style={{ minWidth: 22, height: 22, padding: '0 5px', borderRadius: 999, background: P.violet, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 600, flexShrink: 0 }}>
+                              {toRoman(vi.itemNumber)}
+                            </div>
+                            <span style={{ fontSize: 12, fontWeight: 500, color: P.textPrimary }}>{vi.itemLabel}</span>
+                          </div>
+                          <div style={{ fontSize: 12, color: P.textSecondary, paddingLeft: 30 }}>{vi.notes}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Visit notes if any */}
                 {s.visit.visitNotes && (

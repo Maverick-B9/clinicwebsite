@@ -11,6 +11,7 @@ import { SectionCard, Btn, Inp, Sel, Bdg } from '../components/common/SharedUI';
 import { DiagnosesCard } from '../components/visits/DiagnosesCard';
 import { PrescriptionCard } from '../components/visits/PrescriptionCard';
 import { ClinicalNotesCard } from '../components/visits/ClinicalNotesCard';
+import { VitalsInvestigationsCard } from '../components/visits/VitalsInvestigationsCard';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useAuthStore } from '../../store/auth.store';
 import { recordVisitPayment } from '../../lib/services/invoices.service';
@@ -302,6 +303,14 @@ export function VisitDetailPage() {
             visitDate={visitDateVal || new Date().toISOString().split('T')[0]}
             readOnly={readOnly || false}
           />
+          <VitalsInvestigationsCard
+            patientId={patient.id}
+            visitId={visitId!}
+            ensureVisitId={async () => visitId!}
+            visitNumber={visit.visitNumber}
+            visitDate={visitDateVal || new Date().toISOString().split('T')[0]}
+            readOnly={readOnly || false}
+          />
           <PrescriptionCard
             readOnly={readOnly || false}
             onRemove={(id: string) => setRemovedRxIds(prev => [...prev, id])}
@@ -326,13 +335,28 @@ export function VisitDetailPage() {
                 options={PAYMENT_METHODS.map(m => ({ value: m, label: m }))} 
                 disabled={!isEditing && !isReceptionist}
               />
-              <Inp 
-                label="Paid Amount" 
-                readOnly={!isEditing && !isReceptionist} 
-                pre={<span style={{ fontSize: 12, fontFamily: 'JetBrains Mono, monospace' }}>₹</span>} 
-                value={paidAmount} 
-                onChange={v => methods.setValue('paidAmount', v)} 
-              />
+              <div>
+                <Inp 
+                  label="Paid Amount" 
+                  readOnly={!isEditing && !isReceptionist} 
+                  pre={<span style={{ fontSize: 12, fontFamily: 'JetBrains Mono, monospace' }}>₹</span>} 
+                  value={paidAmount} 
+                  onChange={v => methods.setValue('paidAmount', v)} 
+                />
+                {(isEditing || isReceptionist) && (
+                  <button
+                    type="button"
+                    onClick={() => methods.setValue('paidAmount', String(Math.max(0, total)))}
+                    style={{
+                      marginTop: 6, background: P.sageLight, border: `1px solid ${P.sage}`,
+                      color: P.sageDark, padding: '4px 10px', borderRadius: 6,
+                      fontSize: 11, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit',
+                    }}
+                  >
+                    Mark full amount paid (₹{Math.max(0, total)})
+                  </button>
+                )}
+              </div>
             </div>
             {(!readOnly || isReceptionist) && (
               <div style={{ marginBottom: 14 }}>

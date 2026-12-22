@@ -45,11 +45,14 @@ export interface Patient {
   pincode?: string;
   guardianName?: string;
   guardianRelation?: string;
+  guardianPatientId?: string;
+  guardianPatientRefId?: string;
   idType?: string;
   idNumber?: string;
   occupation?: string;
   referredBy?: string;
   allergies: string[];
+  medicalHistory?: string;
   insuranceProvider?: string;
   insurancePolicy?: string;
   notes?: string;
@@ -276,8 +279,23 @@ export interface AuditLog {
 
 export interface SymptomNote {
   id: string;
+  noteCategory?: 'SYMPTOM' | 'VITAL_INVESTIGATION';
   symptomNumber: number;
   symptomLabel: string;
+  patientId: string;
+  visitId: string;
+  visitDate: string;
+  visitNumber: number;
+  notes: string;
+  createdAt: any;
+  updatedAt: any;
+}
+
+export interface VitalInvestigationNote {
+  id: string;
+  noteCategory: 'VITAL_INVESTIGATION';
+  itemNumber: number;
+  itemLabel: string;
   patientId: string;
   visitId: string;
   visitDate: string;

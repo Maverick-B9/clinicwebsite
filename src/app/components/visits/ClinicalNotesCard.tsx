@@ -33,7 +33,7 @@ async function loadExistingNotesForVisit(patientId: string, visitId: string): Pr
   );
   return snap.docs
     .map(d => d.data() as any)
-    .filter(d => d.visitId === visitId)
+    .filter(d => d.visitId === visitId && d.noteCategory !== 'VITAL_INVESTIGATION')
     .map(d => ({
       symptomNumber: d.symptomNumber,
       symptomLabel: d.symptomLabel,
