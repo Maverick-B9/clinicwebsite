@@ -21,13 +21,19 @@ export async function generatePatientRefId(): Promise<string> {
   return newId;
 }
 
+function stripUndefined<T extends Record<string, any>>(obj: T): T {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined),
+  ) as T;
+}
+
 export async function createPatient(
   data: Omit<Patient, 'id' | 'createdAt' | 'updatedAt' | 'patientRefId' | 'visitCount'>,
   createdBy: string,
 ): Promise<Patient> {
   const patientRefId = await generatePatientRefId();
   const ref = await addDoc(collection(db, 'patients'), {
-    ...data,
+    ...stripUndefined(data),
     patientRefId,
     visitCount: 0,
     isActive: true,
@@ -51,7 +57,7 @@ export async function updatePatient(
   data: Partial<Patient>,
 ): Promise<void> {
   await updateDoc(doc(db, 'patients', patientId), {
-    ...data,
+    ...stripUndefined(data),
     updatedAt: serverTimestamp(),
   });
 }

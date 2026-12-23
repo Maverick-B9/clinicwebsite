@@ -5,6 +5,7 @@ import { Inp, Sel, Card, Btn } from '../components/common/SharedUI';
 import { GuardianSection } from '../components/patients/GuardianSection';
 import { useNavigate } from 'react-router';
 import { createPatient } from '../../lib/services/patients.service';
+import { toast } from 'sonner';
 
 /** Parse dd/mm/yyyy -> yyyy-mm-dd for Firestore storage */
 function parseDOB(dob: string): string {
@@ -37,6 +38,7 @@ export function NewPatientPage() {
   const [allergies, setAllergies] = useState<string[]>([]);
   const [allergyInput, setAllergyInput] = useState("");
   const [showIns, setShowIns] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const [formData, setFormData] = useState({
     name: '', dob: '', bloodGroup: 'Unknown', maritalStatus: '', mobile: '', email: '',
@@ -49,24 +51,48 @@ export function NewPatientPage() {
   const handleChange = (k: string, v: string) => setFormData(prev => ({...prev, [k]: v}));
 
   const handleSave = async () => {
+    if (saving) return;
+    if (!formData.name.trim()) {
+      toast.error('Please enter the patient name');
+      return;
+    }
+    setSaving(true);
     try {
       const p = await createPatient({
-        name: formData.name, dob: parseDOB(formData.dob), sex, bloodGroup: formData.bloodGroup as any,
-        maritalStatus: formData.maritalStatus, mobile: formData.mobile, email: formData.email,
-        address: formData.address, city: formData.city, state: formData.state, pincode: formData.pincode,
-        guardianName: formData.guardianName, guardianRelation: formData.guardianRelation,
-        guardianPatientId: formData.guardianPatientId || undefined,
-        guardianPatientRefId: formData.guardianPatientRefId || undefined,
-        idType: formData.idType, idNumber: formData.idNumber, occupation: formData.occupation,
-        referredBy: formData.referredBy, allergies,
+        name: formData.name.trim(),
+        dob: formData.dob ? parseDOB(formData.dob) : '',
+        sex,
+        bloodGroup: (formData.bloodGroup || 'Unknown') as any,
+        maritalStatus: formData.maritalStatus,
+        mobile: formData.mobile,
+        email: formData.email,
+        address: formData.address,
+        city: formData.city,
+        state: formData.state,
+        pincode: formData.pincode,
+        guardianName: formData.guardianName,
+        guardianRelation: formData.guardianRelation,
+        guardianPatientId: formData.guardianPatientId || '',
+        guardianPatientRefId: formData.guardianPatientRefId || '',
+        idType: formData.idType,
+        idNumber: formData.idNumber,
+        occupation: formData.occupation,
+        referredBy: formData.referredBy,
+        allergies,
         medicalHistory: formData.medicalHistory,
         insuranceProvider: formData.insuranceProvider,
-        insurancePolicy: formData.insurancePolicy, notes: formData.notes,
-        isActive: true, visitCount: 0
+        insurancePolicy: formData.insurancePolicy,
+        notes: formData.notes,
+        isActive: true,
+        visitCount: 0,
       } as any, "user");
+      toast.success('Patient saved');
       navigate(`/patients/${p.id}`);
-    } catch (e) {
-      alert("Failed to save patient");
+    } catch (e: any) {
+      console.error('[NewPatientPage] save failed:', e);
+      toast.error(e?.message || 'Failed to save patient');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -180,7 +206,7 @@ export function NewPatientPage() {
       </div>
       <div style={{ position:"sticky", bottom:0, background:P.bgBase, borderTop:`1px solid ${P.border}`, padding:"12px 0", marginTop:20, display:"flex", justifyContent:"flex-end", gap:10 }}>
         <Btn variant="ghost" onClick={() => navigate("/patients")}>Discard</Btn>
-        <Btn variant="primary" onClick={handleSave} icon={<CheckCircle size={14}/>}>Save and open profile</Btn>
+        <Btn variant="primary" onClick={handleSave} disabled={saving} icon={<CheckCircle size={14}/>}>{saving ? 'Saving...' : 'Save and open profile'}</Btn>
       </div>
     </div>
   );
